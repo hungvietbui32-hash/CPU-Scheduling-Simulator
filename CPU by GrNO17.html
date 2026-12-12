@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group 17 | CPU Scheduling Simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#e8eefc}
+main{max-width:900px;margin:35px auto;padding:20px}.panel{background:#121d31;border:1px solid #263653;border-radius:16px;padding:22px;margin:16px 0}
+h1{margin-bottom:6px;color:#7dd3fc}p{color:#b9c6dd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;margin:10px 0 6px;color:#c9d6ed}input{width:100%;padding:11px;border-radius:9px;border:1px solid #344967;background:#0b1220;color:white}
+button{border:0;border-radius:10px;padding:12px 17px;font-weight:bold;cursor:pointer;margin:8px 8px 0 0}
+.run{background:#38bdf8;color:#082032}.secondary{background:#263653;color:#e8eefc}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #2b3b55;padding:9px;text-align:center}th{color:#7dd3fc}
+.timeline{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.block{padding:10px 12px;background:#164e63;border:1px solid #38bdf8;border-radius:8px}
+.result{overflow-x:auto}.note{font-size:13px;color:#94a9c8}
+</style>
+</head>
+<body>
+<main>
+<h1>CPU Scheduling Simulator</h1>
+<p>Group 17 · First-Come, First-Served (FCFS) and Round Robin (RR)</p>
+<section class="panel">
+<h2>Team Members</h2>
+<p>Mai Trong Khang — 202539437 <br> Sarker MD Kamrul Hasan — 202638256 <br> Bui Viet Hung — 202537215</p>
+</section>
+<section class="panel">
+<h2>Input</h2>
+<div class="grid">
+<div><label for="bursts">Burst Times (comma-separated)</label><input id="bursts" value="5,3,8,2" placeholder="e.g. 5,3,8,2"></div>
+<div><label for="quantum">Round Robin Time Quantum</label><input id="quantum" type="number" min="1" value="2"></div>
+</div>
+<button class="run" onclick="simulate()">Run Simulation</button>
+<button class="secondary" onclick="resetForm()">Reset</button>
+<p class="note">All processes are assumed to arrive at time 0. Burst times and quantum must be positive integers.</p>
+</section>
+<div id="output"></div>
+</main>
+<script>
+function simulate(){
+  const bursts=document.getElementById('bursts').value.split(',').map(x=>Number(x.trim()));
+  const q=Number(document.getElementById('quantum').value);
+  if(!bursts.length||bursts.some(x=>!Number.isInteger(x)||x<=0)||!Number.isInteger(q)||q<=0){
+    alert('Enter positive integer burst times and a positive integer quantum.');return;
+  }
+  const fcfs=bursts.map((b,i)=>({id:i+1,burst:b,wait:0,tat:0}));
+  let t=0, fline=[];
+  fcfs.forEach(p=>{let s=t;p.wait=t;t+=p.burst;p.tat=t;fline.push({id:p.id,start:s,end:t});});
+  const rr=bursts.map((b,i)=>({id:i+1,burst:b,remain:b,wait:0,tat:0}));
+  let queue=[...rr], rline=[],time=0;
+  while(queue.length){
+    let p=queue.shift(),start=time,run=Math.min(q,p.remain);
+    time+=run;p.remain-=run;rline.push({id:p.id,start,end:time});
+    if(p.remain>0)queue.push(p);else{p.tat=time;p.wait=p.tat-p.burst;}
+  }
+  const avg=arr=>arr.reduce((s,p)=>s+p.wait,0)/arr.length;
+  const avgTat=arr=>arr.reduce((s,p)=>s+p.tat,0)/arr.length;
+  document.getElementById('output').innerHTML=
+    section('FCFS',fcfs,fline,avg(fcfs),avgTat(fcfs))+
+    section('Round Robin',rr,rline,avg(rr),avgTat(rr))+
+    `<section class="panel"><h2>Algorithm Comparison</h2>
+    <p>FCFS Average Waiting Time: <b>${avg(fcfs).toFixed(2)}</b></p>
+    <p>Round Robin Average Waiting Time: <b>${avg(rr).toFixed(2)}</b></p>
+    <p><b>${avg(fcfs)<avg(rr)?'FCFS':avg(rr)<avg(fcfs)?'Round Robin':'Both algorithms'} ${avg(fcfs)===avg(rr)?'have the same': 'has the lower'} average waiting time for this input.</b></p></section>`;
+}
+function section(name,ps,line,aw,at){
+  return `<section class="panel result"><h2>${name} Results</h2><h3>CPU Timeline</h3><div class="timeline">${line.map(x=>`<div class="block">P${x.id}<br><small>${x.start}–${x.end}</small></div>`).join('')}</div>
+  <table><thead><tr><th>Process</th><th>Burst Time</th><th>Waiting Time</th><th>Turnaround Time</th></tr></thead><tbody>${ps.map(p=>`<tr><td>P${p.id}</td><td>${p.burst}</td><td>${p.wait}</td><td>${p.tat}</td></tr>`).join('')}</tbody></table>
+  <p>Average Waiting Time: <b>${aw.toFixed(2)}</b></p><p>Average Turnaround Time: <b>${at.toFixed(2)}</b></p></section>`;
+}
+function resetForm(){document.getElementById('bursts').value='5,3,8,2';document.getElementById('quantum').value=2;document.getElementById('output').innerHTML='';}
+simulate();
+</script>
+</body>
+</html>
